@@ -1,6 +1,6 @@
 services:
   mariadb:
-    image: docker.io/mariadb:lts-noble # Fixed version for stability
+    image: docker.io/mariadb:lts-noble
     container_name: mariadb
     restart: unless-stopped
     environment:
@@ -10,8 +10,23 @@ services:
       MARIADB_PASSWORD: ${MARIADB_PASSWORD}
     volumes:
       - bookshelf-db-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+  phpmyadmin:
+    image: docker.io/phpmyadmin:5.2-apache
+    container_name: phpmyadmin
+    restart: unless-stopped
+    environment:
+      PMA_HOST: mariadb
+      UPLOAD_LIMIT: 100M
     ports:
-      - "3306:3306"
+      - "8080:80"
+    depends_on:
+      mariadb:
+        condition: service_healthy
 
 volumes:
   bookshelf-db-data:
