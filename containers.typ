@@ -1,23 +1,106 @@
+#set document(title: "Containers", author: "Callisto")
 #set text(font: "Typesetter Slab", spacing: 150%, lang: "en")
-#set par(justify: true, leading: 1em, spacing: 2em)
+#set par(justify: true, leading: 1.15em, spacing: 1.8em)
+#set heading(numbering: "1.")
+#show heading: set block(above: 2.4em, below: 1.2em)
+#set list(spacing: 1.1em)
+#set terms(spacing: 1.1em)
+#show raw.where(block: true): set block(above: 1.6em, below: 1.6em)
+#set table(inset: (x: 0.8em, y: 0.6em))
 #show link: underline
 
-- MariaDB environment variables:
+= Overview
 
-  By default, MARIADB_ROOT_HOST and MARIADB_USER_HOST are equal to `%`, which means you can connect from any host.
+The `mariadb` branch adds a containerized development stack: a MariaDB server with a phpMyAdmin web UI, defined in `docker/compose.yml`.
 
-= Changes in this branch (`mariadb`)
+#table(
+  columns: (auto, auto, auto, 1fr),
+  [*Service*], [*Image*], [*Ports*], [*Purpose*],
+  [mariadb], [`mariadb:lts-noble`], [], [Database server for `bookshelf`],
+  [phpmyadmin], [`phpmyadmin:5.2-apache`], [`8080 → 80`], [Web UI at `http://localhost:8080`],
+)
 
-- *Added `docker/compose.yml`:*
+= Configuration
 
-  - Defines a `mariadb` service using the `mariadb:13.1.2` image (version pinned for stability) with `restart: unless-stopped`.
+== Required `.env` file
 
-  - Sets up the `bookshelf` database with a non-root user `bookshelf-user`. Sensitive values (`MARIADB_ROOT_PASSWORD`, `MARIADB_PASSWORD`) are read from environment variables, not hardcoded.
+Create a `.env` file next to `docker/compose.yml` (ignored by git):
 
-  - Persists data in a named volume `bookshelf-db-data` mounted at `/var/lib/mysql`.
+#table(
+  columns: (1fr, 1fr),
+  [*Variable*], [*Purpose*],
+  [`MARIADB_ROOT_PASSWORD`], [Password for the MariaDB root user],
+  [`MARIADB_PASSWORD`], [Password for the app-level user `bookshelf-user`],
+)
 
-  - Publishes port `3306:3306` so the database is reachable from the host.
+== Restricting remote access
 
-- *Added `.gitignore`:* ignores the `.env` file so database credentials stay out of version control.
+By default, `MARIADB_ROOT_HOST` and `MARIADB_USER_HOST` are equal to `%`, which means connections are accepted from any host. To restrict access to one host, set both to that host's address:
 
-- *Added `containers.typ`:* this documentation file.
+```bash
+MARIADB_ROOT_HOST=192.168.1.100
+MARIADB_USER_HOST=192.168.1.100
+```
+
+= The `mariadb` service
+
+#table(
+  columns: (auto, 1fr),
+  [*Setting*], [*Value and rationale*],
+  [Image], [`mariadb:lts-noble` — LTS build on Ubuntu Noble, pinned for reproducibility],
+  [Restart policy], [`unless-stopped`],
+  [Database], [`bookshelf`, created on first start only, while the volume is still empty],
+  [User], [Non-root `bookshelf-user` with full privileges on `bookshelf`],
+  [Secrets], [`MARIADB_ROOT_PASSWORD` and `MARIADB_PASSWORD` read from `.env` via `${VAR}` substitution, never hardcoded],
+  [Persistence], [Named volume `bookshelf-db-data` at `/var/lib/mysql`; data survives container recreation and image upgrades],
+  [Network], [No published ports. Containers reach each other over the internal compose network; add a `ports` mapping only if an app or local client must connect directly],
+)
+
+=== Healthcheck
+
+```yaml
+healthcheck:
+  test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+  interval: 10s
+  timeout: 5s
+  retries: 5
+```
+
+`healthcheck.sh` ships inside the MariaDB image at `/usr/local/bin/healthcheck.sh`:
+
+/ `--connect`: the server accepts connections.
+/ `--innodb_initialized`: InnoDB finished crash recovery on startup.
+
+After 5 failed attempts the container is marked `unhealthy`.
+
+The first element of `test` is a keyword, not a command; it tells the engine how to run the rest:
+
+/ `CMD`: executes the remaining items directly (exec form, no shell). The check's exit code is the script's own, and no shell process is spawned.
+/ `CMD-SHELL`: runs the rest inside `/bin/sh -c "..."`; required for pipes, variables or command chains.
+
+Writing `test` as a plain string (e.g. `test: healthcheck.sh --connect`) implies `CMD-SHELL`. The list form with `CMD` avoids spawning a shell on every check, which here runs every 10 seconds.
+
+= The `phpmyadmin` service
+
+#table(
+  columns: (auto, 1fr),
+  [*Setting*], [*Value and rationale*],
+  [Image], [`phpmyadmin:5.2-apache`, `restart: unless-stopped`],
+  [Web UI], [`http://localhost:8080` (port mapping `8080 → 80`)],
+  [Connection], [`PMA_HOST: mariadb` — Compose resolves the service name as a DNS name; `PMA_PORT` is unnecessary because 3306 is the image's default],
+  [Imports], [`UPLOAD_LIMIT: 100M` — the image defaults to roughly 2 MB, which fails on any real SQL dump],
+  [Auth], [No `PMA_USER` / `PMA_PASSWORD` on purpose: they would auto-login as root for anyone reaching port 8080; omitting them keeps the login prompt],
+)
+
+=== Startup order
+
+`depends_on` uses the long syntax with `condition: service_healthy`: Compose waits for the `mariadb` healthcheck to pass, not merely for its container to start. The possible conditions are `service_started` (container started — what the short syntax `depends_on: [mariadb]` implies), `service_healthy` (healthcheck passes) and `service_completed_successfully` (a one-shot job exited with code 0).
+
+This matters most on the first boot, when MariaDB may still be initializing its data directory while already being "started": without the condition, phpMyAdmin would come up in that window and show connection errors. Compose polls the healthcheck every 10 s, giving MariaDB roughly 50 s (5 retries) to become healthy; otherwise it is marked `unhealthy` and phpMyAdmin is not started in that run.
+
+The gate applies only at startup. If MariaDB crashes afterwards, its `restart: unless-stopped` policy brings it back on its own (the policy reacts to the container exiting, not to being `unhealthy`); phpMyAdmin keeps running and simply reports the failed connection in its web UI.
+
+= Other files
+
+/ `.gitignore`: ignores `.env` so database credentials stay out of version control.
+/ `containers.typ`: this documentation file.
