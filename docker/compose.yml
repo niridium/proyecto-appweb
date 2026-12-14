@@ -1,17 +1,17 @@
 services:
   mariadb:
-    image: docker.io/mariadb:13.1.2 # Fixed version for stability
+    image: docker.io/mariadb:lts-noble # Fixed version for stability
     container_name: mariadb
     restart: unless-stopped
     environment:
-      MARIADB_DATABASE: booklet
+      MARIADB_DATABASE: bookshelf
       MARIADB_ROOT_PASSWORD: ${MARIADB_ROOT_PASSWORD}
-      MARIADB_USER: booklet-user
+      MARIADB_USER: bookshelf-user
       MARIADB_PASSWORD: ${MARIADB_PASSWORD}
     volumes:
-      - booklet-db-data:/var/lib/mysql
+      - bookshelf-db-data:/var/lib/mysql
     ports:
       - "3306:3306"
 
 volumes:
-  booklet-db-data:
+  bookshelf-db-data:
