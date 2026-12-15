@@ -1,6 +1,9 @@
 services:
   mariadb:
-    image: docker.io/mariadb:lts-noble
+    build:
+      context: .
+      dockerfile: Dockerfile.mariadb
+    image: mariadb-bookshelf:lts-noble
     container_name: mariadb
     restart: unless-stopped
     environment:

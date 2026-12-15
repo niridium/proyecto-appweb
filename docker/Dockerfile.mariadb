@@ -1,0 +1,8 @@
+# Derived image of mariadb:lts-noble that only adds a system user named
+# 'bookshelf-user', the same name as MARIADB_USER in compose.yml.
+# Nothing else changes: the service still starts exactly as in the official
+# image (as the 'mysql' user).
+FROM docker.io/mariadb:lts-noble
+
+RUN groupadd -r -g 1001 bookshelf-user \
+    && useradd -r -u 1001 -g bookshelf-user -s /usr/sbin/nologin bookshelf-user
