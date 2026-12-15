@@ -16,7 +16,7 @@ The `mariadb` branch adds a containerized development stack: a MariaDB server wi
 #table(
   columns: (auto, auto, auto, 1fr),
   [*Service*], [*Image*], [*Ports*], [*Purpose*],
-  [mariadb], [`mariadb:lts-noble`], [], [Database server for `bookshelf`],
+  [mariadb], [`mariadb-bookshelf:lts-noble` (built from `docker/Dockerfile.mariadb`)], [], [Database server for `bookshelf`],
   [phpmyadmin], [`phpmyadmin:5.2-apache`], [`8080 → 80`], [Web UI at `http://localhost:8080`],
 )
 
@@ -47,7 +47,7 @@ MARIADB_USER_HOST=192.168.1.100
 #table(
   columns: (auto, 1fr),
   [*Setting*], [*Value and rationale*],
-  [Image], [`mariadb:lts-noble` — LTS build on Ubuntu Noble, pinned for reproducibility],
+  [Image], [`mariadb-bookshelf:lts-noble` — derived from `mariadb:lts-noble` (LTS build on Ubuntu Noble, pinned for reproducibility) with one addition, see below],
   [Restart policy], [`unless-stopped`],
   [Database], [`bookshelf`, created on first start only, while the volume is still empty],
   [User], [Non-root `bookshelf-user` with full privileges on `bookshelf`],
@@ -55,6 +55,14 @@ MARIADB_USER_HOST=192.168.1.100
   [Persistence], [Named volume `bookshelf-db-data` at `/var/lib/mysql`; data survives container recreation and image upgrades],
   [Network], [No published ports. Containers reach each other over the internal compose network; add a `ports` mapping only if an app or local client must connect directly],
 )
+
+=== Derived image
+
+`mariadb` does not use the stock image directly: `Dockerfile.mariadb` builds `mariadb-bookshelf:lts-noble` from `mariadb:lts-noble` with a single `RUN` step that creates a system user named `bookshelf-user` (UID/GID 1001, `nologin` shell), the same name as `MARIADB_USER` in `compose.yml`.
+
+This is a naming-only addition. The MariaDB user `bookshelf-user` created from `MARIADB_USER` is a database login and has no relation to Linux users; likewise, the new system user does not change how the service runs — the entrypoint and `CMD` are inherited untouched, and `mariadbd` still runs as the image's own `mysql` user (UID/GID 999), which also owns the data volume. No ownership, permissions or startup behavior change.
+
+The image is tagged explicitly (`image:` next to `build:`) so the result is named and reused instead of left as an anonymous build.
 
 === Healthcheck
 
@@ -102,5 +110,6 @@ The gate applies only at startup. If MariaDB crashes afterwards, its `restart: u
 
 = Other files
 
+/ `docker/Dockerfile.mariadb`: builds the derived `mariadb` image; adds the `bookshelf-user` system user, nothing else.
 / `.gitignore`: ignores `.env` so database credentials stay out of version control.
 / `containers.typ`: this documentation file.
