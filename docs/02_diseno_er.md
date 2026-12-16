@@ -40,80 +40,9 @@ Notation **(min, max)**, read from each entity towards the relationship.
 
 ## 3. E/R diagram
 
-```mermaid
-erDiagram
-    USUARIO  ||--o{ EJEMPLAR : "owns"
-    LIBRO    ||--o{ EJEMPLAR : "is copy of"
-    LIBRO    }o--|{ AUTOR    : "written by (role)"
-    LIBRO    }o--|{ GENERO   : "belongs to"
-    USUARIO  ||--o{ LECTURA  : "does"
-    EJEMPLAR ||--o{ LECTURA  : "is read in"
-    LECTURA  ||--o| RESENA   : "has"
-    USUARIO  ||--o{ RETO     : "creates"
-    USUARIO  }o--o{ RETO     : "takes part in"
-    USUARIO  }o--o{ USUARIO  : "is friend of"
-    USUARIO  }o--o{ LIBRO    : "wishes"
+[![Diagrama E/R de BookShelf](diagrama_er.png)](diagrama_er.png)
 
-    USUARIO {
-        bigint id_usuario PK
-        string nombre_usuario
-        string email
-        string password_hash
-        string discord
-        datetime fecha_registro
-    }
-    LIBRO {
-        bigint id_libro PK
-        string titulo
-        string isbn
-        string editorial
-        int anio_publicacion
-        int num_paginas
-    }
-    AUTOR {
-        bigint id_autor PK
-        string nombre
-        string nacionalidad
-        text biografia
-    }
-    GENERO {
-        bigint id_genero PK
-        string nombre
-    }
-    EJEMPLAR {
-        bigint id_ejemplar PK
-        string formato
-        string origen
-        string estado_conservacion
-        datetime fecha_adquisicion
-        decimal precio
-    }
-    LECTURA {
-        bigint id_lectura PK
-        string estado
-        date fecha_inicio
-        date fecha_fin
-        int paginas_leidas
-        int puntuacion
-    }
-    RESENA {
-        bigint id_resena PK
-        string titulo
-        text texto
-        date fecha_publicacion
-        bool publica
-    }
-    RETO {
-        bigint id_reto PK
-        string nombre
-        string tipo_objetivo
-        int objetivo
-        date fecha_inicio
-        date fecha_fin
-    }
-```
-
-> *Figure 1.* E/R diagram of BookShelf. Reading the symbols: the marker next to an entity says how many of **that** entity relate to one of the other. For example, `LIBRO }o--|{ AUTOR` means a book has **one or more** authors and an author has **zero or more** books. Mermaid cannot draw attributes on relationships, so the attributes of the M:N relationships (`rol`, `fecha_union`, `objetivo_personal`, `estado`, `fecha_solicitud`, `fecha_alta`, `prioridad`) are listed in the table of section 2 and appear as columns of the junction tables in the relational model ([03](03_modelo_relacional.md)).
+> *Figure 1.* E/R diagram of BookShelf (Chen notation). Rectangles are entities, diamonds are relationships, ovals are attributes and underlined attributes are primary keys. Each (min,max) label says how many of the adjacent entity relate to one of the other.
 
 ## 4. Design decisions compared with the initial idea
 
