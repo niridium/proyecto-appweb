@@ -77,14 +77,14 @@ erDiagram
 
     usuario {
         bigint id_usuario PK
-        string nombre_usuario
-        string email
+        varchar(30) nombre_usuario
+        varchar(120) email
         datetime fecha_registro
     }
     reto {
         bigint id_reto PK
         bigint id_creador FK
-        string nombre
+        varchar(100) nombre
         int objetivo
     }
     usuario_reto {
@@ -106,22 +106,22 @@ erDiagram
         bigint id_usuario FK
         bigint id_libro FK
         date fecha_alta
-        int prioridad
+        tinyint prioridad
     }
     libro {
         bigint id_libro PK
-        string titulo
-        string isbn
-        int num_paginas
+        varchar(200) titulo
+        varchar(17) isbn
+        smallint num_paginas
     }
     autor {
         bigint id_autor PK
-        string nombre
-        string nacionalidad
+        varchar(100) nombre
+        varchar(60) nacionalidad
     }
     genero {
         bigint id_genero PK
-        string nombre
+        varchar(50) nombre
     }
     libro_autor {
         bigint id_libro_autor PK
@@ -150,14 +150,14 @@ erDiagram
         enum estado
         date fecha_inicio
         date fecha_fin
-        int paginas_leidas
-        int puntuacion
+        smallint paginas_leidas
+        tinyint puntuacion
     }
     resena {
         bigint id_resena PK
         bigint id_lectura FK
-        string titulo
-        string texto
+        varchar(120) titulo
+        text texto
         date fecha_publicacion
     }
 ```
