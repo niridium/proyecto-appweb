@@ -56,13 +56,13 @@ From a clean machine:
 
 ```bash
 cd docker/db
-cp .env.example .env        # then edit MARIADB_ROOT_PASSWORD
+cp .env.example .env        # then edit MARIADB_ROOT_PASSWORD and MARIADB_APP_PASSWORD
 podman compose up -d
 ```
 
 | Service | URL | Notes |
 |---------|-----|-------|
-| phpMyAdmin | <http://localhost:8080> | Log in with `bookshelf-user` (see `sql/02_usuarios.sql`). Only the `bookshelf` database is visible. |
+| phpMyAdmin | <http://localhost:8080> | Log in with `bookshelf-user` and the `MARIADB_APP_PASSWORD` from `.env`. Only the `bookshelf` database is visible. |
 | Project web | — | Apache container (optional, T25), not yet implemented. |
 
 The SQL scripts run **only on the first start** (empty volume). To start from scratch:
@@ -76,6 +76,7 @@ podman compose down -v && podman compose up -d
 ```bash
 mariadb -u root -p < sql/01_crear.sql
 mariadb -u root -p < sql/02_usuarios.sql
+mariadb -u root -p -e "ALTER USER 'bookshelf-user'@'%' IDENTIFIED BY '...'"   # no password in the script
 mariadb -u root -p < sql/03_datos.sql
 ```
 
@@ -103,7 +104,6 @@ Declared in [`docs/00_uso_de_ia.md`](docs/00_uso_de_ia.md). **The Prezi presenta
 ## Security notes
 
 - `bookshelf-user` only has `SELECT/INSERT/UPDATE/DELETE` on `bookshelf.*`.
-- `root` can only connect through the local socket inside the `mariadb` container (`MARIADB_ROOT_HOST=localhost`).
 - The database port (3306) is **not** published.
-- The password in `sql/02_usuarios.sql` is a **practice password**, declared as such in the written work.
+- `bookshelf-user`'s password is injected at deployment time via `MARIADB_APP_PASSWORD` (`.env`, git-ignored); no credential is embedded in the SQL scripts.
 - Password hashes and ISBNs in `sql/03_datos.sql` are sample data.
