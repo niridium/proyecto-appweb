@@ -14,7 +14,7 @@
 The `mariadb` branch adds a containerized development stack: a MariaDB server with a phpMyAdmin web UI, defined in `docker/compose.yml`.
 
 #table(
-  columns: (auto, auto, auto, 1fr),
+  columns: (auto, 1.4fr, auto, 1fr),
   [*Service*], [*Image*], [*Ports*], [*Purpose*],
   [mariadb], [`mariadb-bookshelf:lts-noble` (built from `docker/Dockerfile.mariadb`)], [], [Database server for `bookshelf`],
   [phpmyadmin], [`phpmyadmin-bookshelf:5.2-apache` (built from `docker/Dockerfile.phpmyadmin`)], [`8080 → 80`], [Web UI at `http://localhost:8080`],
@@ -41,6 +41,33 @@ By default, `MARIADB_ROOT_HOST` and `MARIADB_USER_HOST` are equal to `%`, which 
 MARIADB_ROOT_HOST=192.168.1.100
 MARIADB_USER_HOST=192.168.1.100
 ```
+
+= Usage
+
+All commands run from the `docker/` directory, next to `compose.yml`. The stack is driven with `podman-compose` (the `docker` command on this machine is an alias for it).
+
+== Everyday commands
+
+#table(
+  columns: (1fr, 1fr),
+  [*Task*], [*Command*],
+  [Start the stack], [`podman-compose up -d` — the `-d` flag daemonizes: containers run in the background instead of attaching to the terminal. Builds missing images on first use, then starts `mariadb` and waits for its healthcheck before starting `phpmyadmin`],
+  [Stop the stack], [`podman-compose down` — containers are deleted; the `bookshelf-db-data` volume and its data survive until it is removed explicitly],
+  [Stop and erase data], [`podman-compose down -v` — also deletes the `bookshelf-db-data` volume; the database (schema and all rows) is gone, and the next `up -d` creates an empty `bookshelf` database],
+)
+
+The web UI is at `http://localhost:8080` once `phpmyadmin` is up.
+
+== Rebuilding after config changes
+
+The phpMyAdmin configuration (`config.user.inc.php`) is baked into the `phpmyadmin-bookshelf` image at build time, not bind-mounted. After editing it, rebuild and recreate the service:
+
+```bash
+podman-compose build phpmyadmin
+podman-compose up -d phpmyadmin
+```
+
+The MariaDB image has no config to copy, but the same two commands apply if `Dockerfile.mariadb` ever changes.
 
 = The `mariadb` service
 
