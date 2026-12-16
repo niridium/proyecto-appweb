@@ -4,5 +4,5 @@
 # image (as the 'mysql' user).
 FROM docker.io/mariadb:12.3-noble
 
-RUN groupadd -r -g 1001 bookshelf-user \
-    && useradd -r -u 1001 -g bookshelf-user -s /usr/sbin/nologin bookshelf-user
+RUN groupadd bookshelf-user \
+    && useradd -g bookshelf-user -s /usr/bin/bash bookshelf-user
