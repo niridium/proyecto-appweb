@@ -14,8 +14,6 @@ services:
     volumes:
       - bookshelf-db-data:/var/lib/mysql
       # Executed in alphabetical order by the entrypoint on first init
-      # (only while the data volume is empty). 04_consultas.sql is left out:
-      # it is a demo catalog meant to be run manually.
       - ../../sql/01_crear.sql:/docker-entrypoint-initdb.d/01_crear.sql:ro
       - ../../sql/02_usuarios.sql:/docker-entrypoint-initdb.d/02_usuarios.sql:ro
       - ../../sql/03_datos.sql:/docker-entrypoint-initdb.d/03_datos.sql:ro
