@@ -1,0 +1,8 @@
+# Derived image of phpmyadmin:5.2-apache that bakes in the custom
+# config.user.inc.php instead of bind-mounting it, with restrictive
+# permissions (640, owned by www-data) so only the web server can read it.
+# Nothing else changes: the service still starts exactly as in the official
+# image (as the 'www-data' user, UID/GID 33).
+FROM docker.io/phpmyadmin:5.2-apache
+
+COPY --chown=33:33 --chmod=640 phpmyadmin/config.user.inc.php /etc/phpmyadmin/config.user.inc.php

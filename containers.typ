@@ -17,7 +17,7 @@ The `mariadb` branch adds a containerized development stack: a MariaDB server wi
   columns: (auto, auto, auto, 1fr),
   [*Service*], [*Image*], [*Ports*], [*Purpose*],
   [mariadb], [`mariadb-bookshelf:lts-noble` (built from `docker/Dockerfile.mariadb`)], [], [Database server for `bookshelf`],
-  [phpmyadmin], [`phpmyadmin:5.2-apache`], [`8080 → 80`], [Web UI at `http://localhost:8080`],
+  [phpmyadmin], [`phpmyadmin-bookshelf:5.2-apache` (built from `docker/Dockerfile.phpmyadmin`)], [`8080 → 80`], [Web UI at `http://localhost:8080`],
 )
 
 = Configuration
@@ -93,12 +93,20 @@ Writing `test` as a plain string (e.g. `test: healthcheck.sh --connect`) implies
 #table(
   columns: (auto, 1fr),
   [*Setting*], [*Value and rationale*],
-  [Image], [`phpmyadmin:5.2-apache`, `restart: unless-stopped`],
+  [Image], [`phpmyadmin-bookshelf:5.2-apache` — derived from `phpmyadmin:5.2-apache`, see below],
   [Web UI], [`http://localhost:8080` (port mapping `8080 → 80`)],
   [Connection], [`PMA_HOST: mariadb` — Compose resolves the service name as a DNS name; `PMA_PORT` is unnecessary because 3306 is the image's default],
   [Imports], [`UPLOAD_LIMIT: 100M` — the image defaults to roughly 2 MB, which fails on any real SQL dump],
   [Auth], [No `PMA_USER` / `PMA_PASSWORD` on purpose: they would auto-login as root for anyone reaching port 8080; omitting them keeps the login prompt],
 )
+
+=== Derived image
+
+`phpmyadmin` does not use the stock image directly: `Dockerfile.phpmyadmin` builds `phpmyadmin-bookshelf:5.2-apache` from `phpmyadmin:5.2-apache`, copying the custom `config.user.inc.php` (which hides the system databases, see above) into `/etc/phpmyadmin/` inside the image instead of bind-mounting it from the host.
+
+The `COPY` uses `--chown=33:33 --chmod=640`: the file is owned by `www-data` (UID/GID 33, the user Apache/PHP runs as in the image) and is readable only by its owner and group. A bind mount would have copied the host file's ownership (the local user, not `www-data`) into the container, so a restrictive `chmod 640` on the host would have made the config unreadable for the web server. Baking the file in fixes both ownership and mode at build time, independently of the host.
+
+As with the `mariadb` image, the entrypoint and `CMD` are inherited untouched, and the image is tagged explicitly (`image:` next to `build:`) so the result is named and reused.
 
 === Startup order
 
@@ -111,5 +119,7 @@ The gate applies only at startup. If MariaDB crashes afterwards, its `restart: u
 = Other files
 
 / `docker/Dockerfile.mariadb`: builds the derived `mariadb` image; adds the `bookshelf-user` system user, nothing else.
+/ `docker/Dockerfile.phpmyadmin`: builds the derived `phpmyadmin` image; bakes in `config.user.inc.php` with `640` permissions owned by `www-data`.
+/ `docker/phpmyadmin/config.user.inc.php`: the custom config copied into the phpMyAdmin image (hides the system databases).
 / `.gitignore`: ignores `.env` so database credentials stay out of version control.
 / `containers.typ`: this documentation file.
