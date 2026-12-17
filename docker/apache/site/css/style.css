@@ -1,0 +1,93 @@
+  :root {
+      --accent: #1E3F36;
+      --accent-dark: #1E3F36;
+      --text: #2b2b2b;
+      --muted: #666;
+      --bg: #f7f8fa;
+      --card: #fff;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      color: var(--text);
+      background: var(--bg);
+      line-height: 1.6;
+    }
+    header {
+      background: var(--accent);
+      color: #fff;
+      padding: 3rem 1.5rem 2.5rem;
+      text-align: center;
+    }
+    header h1 { margin: 0; font-size: 2.6rem; letter-spacing: .02em; }
+    header .lema { margin: .25rem 0 1rem; font-size: 1.1rem; opacity: .9; }
+    header .grupo {
+      display: inline-block;
+      background: rgba(255,255,255,.15);
+      border-radius: 999px;
+      padding: .3rem 1rem;
+      font-weight: 600;
+    }
+    main {
+      max-width: 760px;
+      margin: 0 auto;
+      padding: 2rem 1.5rem 3rem;
+    }
+    section {
+      background: var(--card);
+      border-radius: 8px;
+      padding: 1.5rem 2rem;
+      margin-bottom: 1.5rem;
+      box-shadow: 0 1px 3px rgba(0,0,0,.08);
+    }
+    h2 {
+      margin-top: 0;
+      font-size: 1rem;
+      text-transform: uppercase;
+      letter-spacing: .06em;
+      color: var(--muted);
+    }
+    p { margin: 0 0 .75rem; }
+    ul { padding-left: 1.2rem; margin: 0; }
+    .integrantes li { margin-bottom: .2rem; }
+    .enlaces { list-style: none; padding: 0; display: grid; gap: .75rem; }
+    .enlaces a {
+      display: block;
+      border: 1px solid #dde3ec;
+      border-radius: 6px;
+      padding: .8rem 1rem;
+      text-decoration: none;
+      color: var(--text);
+      transition: border-color .15s, background .15s;
+    }
+    .enlaces a:hover, .enlaces a:focus-visible {
+      border-color: var(--accent);
+      background: #f1f5fb;
+      outline: none;
+    }
+    .enlaces strong { display: block; color: var(--accent-dark); }
+    .enlaces span { font-size: .9rem; color: var(--muted); }
+    .tipo {
+      float: right;
+      font-size: .75rem;
+      font-weight: 600;
+      color: var(--muted);
+      border: 1px solid #dde3ec;
+      border-radius: 4px;
+      padding: 0 .4rem;
+    }
+    dl { margin: 0; display: grid; grid-template-columns: max-content 1fr; gap: .3rem 1rem; }
+    dt { font-weight: 600; }
+    dd { margin: 0; }
+    footer {
+      text-align: center;
+      color: var(--muted);
+      font-size: .85rem;
+      padding: 0 1rem 2rem;
+    }
+    @media (max-width: 520px) {
+      header h1 { font-size: 2rem; }
+      section { padding: 1.25rem; }
+      dl { grid-template-columns: 1fr; }
+    }
