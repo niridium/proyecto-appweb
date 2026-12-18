@@ -1,0 +1,46 @@
+services:
+  mariadb:
+    build:
+      context: .
+      dockerfile: Dockerfile.mariadb
+    image: mariadb-bookshelf:12.3-noble
+    container_name: mariadb
+    restart: unless-stopped
+    environment:
+      MARIADB_DATABASE: bookshelf
+      MARIADB_ROOT_PASSWORD: ${MARIADB_ROOT_PASSWORD}
+      MARIADB_ROOT_HOST: localhost
+      MARIADB_APP_PASSWORD: ${MARIADB_APP_PASSWORD}
+    volumes:
+      - bookshelf-db-data:/var/lib/mysql
+      # Executed in alphabetical order by the entrypoint on first init
+      - ../../sql/01_crear.sql:/docker-entrypoint-initdb.d/01_crear.sql:ro
+      - ../../sql/02_usuarios.sql:/docker-entrypoint-initdb.d/02_usuarios.sql:ro
+      - ../../sql/03_datos.sql:/docker-entrypoint-initdb.d/03_datos.sql:ro
+      # Sets the bookshelf-user password from MARIADB_APP_PASSWORD; must sort
+      # after 02_usuarios.sql (hence 02b). Non-executable so the entrypoint
+      # sources it and docker_process_sql is available.
+      - ./initdb-app-password.sh:/docker-entrypoint-initdb.d/02b_app_password.sh:ro
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+  phpmyadmin:
+    build:
+      context: .
+      dockerfile: Dockerfile.phpmyadmin
+    image: phpmyadmin-bookshelf:5.2-apache
+    container_name: phpmyadmin
+    restart: unless-stopped
+    environment:
+      PMA_HOST: mariadb
+      UPLOAD_LIMIT: 100M
+    ports:
+      - "127.0.0.1:8080:80"
+    depends_on:
+      mariadb:
+        condition: service_healthy
+
+volumes:
+  bookshelf-db-data:

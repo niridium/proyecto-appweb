@@ -15,8 +15,8 @@ Group project, 1st term · Databases + Computer Systems · 1º DAM/DAW · Accedi
 | E/R diagram | ✅ Draft | [`docs/02_diseno_er.md`](docs/02_diseno_er.md) |
 | Relational model + data dictionary | ✅ Draft | [`docs/03_modelo_relacional.md`](docs/03_modelo_relacional.md) |
 | Scripts `01`, `02`, `03` | ✅ Tested on MariaDB 10.11 | [`sql/`](sql/) · [`docs/04_scripts_sql.md`](docs/04_scripts_sql.md) |
-| Deployment (`compose.yml`, system user, phpMyAdmin) | 🟡 Written, needs a run on the target machine | [`docker/`](docker/) |
-| Apache web container _(optional, T25)_ | 🟡 Written, needs a run on the target machine | [`docker/web/`](docker/web/) |
+| Deployment (`compose.yml`, system user, phpMyAdmin) | 🟡 Written, needs a run on the target machine | [`docker/db/`](docker/db/) |
+| Apache web container _(optional, T25)_ | ⬜ Pending | — |
 | UI mocks _(optional)_ | ⬜ Pending | `mocks/` |
 | `04_consultas.sql` + sign-up flow _(optional)_ | ⬜ Pending | `sql/` |
 | Written work (PDF) | ⬜ Pending | — |
@@ -37,13 +37,15 @@ Group project, 1st term · Databases + Computer Systems · 1º DAM/DAW · Accedi
 ├── sql/
 │   ├── 01_crear.sql             # DDL
 │   ├── 02_usuarios.sql          # DCL
-│   └── 03_datos.sql             # test data
+│   ├── 03_datos.sql             # test data
+│   └── 04_consultas.sql         # query catalog (run manually)
 └── docker/
-    ├── compose.yml              # mariadb + phpmyadmin + web
-    ├── Dockerfile.mariadb       # adds the system user
-    ├── .env.example
-    ├── phpmyadmin/config.user.inc.php
-    └── web/public/              # index.html, docs/ (PDFs), downloads/
+    └── db/
+        ├── compose.yml          # mariadb + phpmyadmin
+        ├── Dockerfile.mariadb   # adds the system user
+        ├── Dockerfile.phpmyadmin
+        ├── .env.example
+        └── phpmyadmin/config.user.inc.php
 ```
 
 > Note: file names keep their original Spanish names so that links and Git history are not broken. Table and column names in the database are also Spanish; see the glossary in [`docs/03_modelo_relacional.md`](docs/03_modelo_relacional.md).
@@ -53,15 +55,15 @@ Group project, 1st term · Databases + Computer Systems · 1º DAM/DAW · Accedi
 From a clean machine:
 
 ```bash
-cd docker
-cp .env.example .env        # then edit MARIADB_ROOT_PASSWORD
+cd docker/db
+cp .env.example .env        # then edit MARIADB_ROOT_PASSWORD and MARIADB_APP_PASSWORD
 podman compose up -d
 ```
 
 | Service | URL | Notes |
 |---------|-----|-------|
-| phpMyAdmin | <http://localhost:8080> | Log in with `bookshelf-user` (see `sql/02_usuarios.sql`). Only the `bookshelf` database is visible. |
-| Project web | <http://localhost:8081> | Apache `index.html`; put the PDFs in `docker/web/public/docs/`. |
+| phpMyAdmin | <http://localhost:8080> | Log in with `bookshelf-user` and the `MARIADB_APP_PASSWORD` from `.env`. Only the `bookshelf` database is visible. |
+| Project web | — | Apache container (optional, T25), not yet implemented. |
 
 The SQL scripts run **only on the first start** (empty volume). To start from scratch:
 
@@ -74,6 +76,7 @@ podman compose down -v && podman compose up -d
 ```bash
 mariadb -u root -p < sql/01_crear.sql
 mariadb -u root -p < sql/02_usuarios.sql
+mariadb -u root -p -e "ALTER USER 'bookshelf-user'@'%' IDENTIFIED BY '...'"   # no password in the script
 mariadb -u root -p < sql/03_datos.sql
 ```
 
@@ -101,7 +104,6 @@ Declared in [`docs/00_uso_de_ia.md`](docs/00_uso_de_ia.md). **The Prezi presenta
 ## Security notes
 
 - `bookshelf-user` only has `SELECT/INSERT/UPDATE/DELETE` on `bookshelf.*`.
-- `root` can only connect through the local socket inside the `mariadb` container (`MARIADB_ROOT_HOST=localhost`).
 - The database port (3306) is **not** published.
-- The password in `sql/02_usuarios.sql` is a **practice password**, declared as such in the written work.
+- `bookshelf-user`'s password is injected at deployment time via `MARIADB_APP_PASSWORD` (`.env`, git-ignored); no credential is embedded in the SQL scripts.
 - Password hashes and ISBNs in `sql/03_datos.sql` are sample data.

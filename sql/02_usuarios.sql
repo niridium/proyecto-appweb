@@ -15,12 +15,13 @@
 -- Host '%': solo es alcanzable desde la red interna del compose (el puerto
 -- 3306 no se publica).
 -- ----------------------------------------------------------------------------
--- CONTRASEÑA DE PRÁCTICA: es una clave de demostración declarada como tal en el
--- trabajo escrito. No reutilizar en ningún entorno real.
+-- CONTRASEÑA: no se declara aquí. En el despliegue con contenedores la fija
+-- docker/db/initdb-app-password.sh a partir de la variable MARIADB_APP_PASSWORD
+-- (.env, ignorado por git). En ejecución manual, fijarla justo después, p. ej.:
+--   mariadb -u root -p -e "ALTER USER 'bookshelf-user'@'%' IDENTIFIED BY '...'"
 -- ============================================================================
 
-CREATE USER IF NOT EXISTS 'bookshelf-user'@'%'
-    IDENTIFIED BY 'CambiaEstaClave_2026!';
+CREATE USER IF NOT EXISTS 'bookshelf-user'@'%';
 
 GRANT SELECT, INSERT, UPDATE, DELETE
     ON bookshelf.*
